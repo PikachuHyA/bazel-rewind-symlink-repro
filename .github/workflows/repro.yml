@@ -1,0 +1,30 @@
+name: Reproduce plantSymlink Race
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  reproduce:
+    name: Reproduce on ${{ matrix.os }} (Bazel 9.4.0)
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: bazel-contrib/setup-bazel@0.9.0
+        with:
+          bazelisk-cache: true
+
+      - name: Control run without CAS eviction (passes 48/48)
+        env:
+          EVICT_CAS: "0"
+        run: ./repro.sh
+
+      - name: Reproduce plantSymlink() race after CAS eviction (expected failure)
+        run: ./repro.sh

@@ -1,0 +1,37 @@
+load(
+    ":defs.bzl",
+    "compile_consumer",
+    "fallback_header",
+    "gen_header",
+    "symlink_header",
+    "trigger_rewind",
+)
+
+gen_header(name = "gen_header")
+
+symlink_header(
+    name = "symlink_header",
+    src = ":gen_header",
+)
+
+fallback_header(name = "fallback_header")
+
+trigger_rewind(
+    name = "trigger_rewind",
+    hdr = ":symlink_header",
+)
+
+[
+    compile_consumer(
+        name = "consumer_%d" % i,
+        after = ":trigger_rewind",
+        fallback_hdr = ":fallback_header",
+        hdr = ":symlink_header",
+    )
+    for i in range(48)
+]
+
+filegroup(
+    name = "consumers",
+    srcs = [":consumer_%d" % i for i in range(48)],
+)
